@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Auth\SessionHeartbeatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FieldOfficeController;
+use App\Http\Controllers\ImisSummaryController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\OpeningBalanceController;
@@ -41,6 +42,10 @@ Route::post('/sso/logout', ImisSsoLogoutController::class)
     ->withoutMiddleware([ValidateCsrfToken::class])
     ->middleware('throttle:60,1')
     ->name('sso.logout');
+
+// The IMIS Executive Dashboard feed (../imis_v2 docs/executive-feed.md): its
+// own bearer-token check (IMIS_FEED_KEY), not an IMIS session.
+Route::get('/api/imis/summary', ImisSummaryController::class)->middleware('throttle:30,1')->name('imis.summary');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

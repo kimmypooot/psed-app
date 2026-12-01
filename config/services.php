@@ -44,6 +44,9 @@ return [
         // IMIS's people directory (GET {api_url}/api/v1/cares/employees, bearer token). Unset = off.
         'api_url' => env('IMIS_API_URL') ?: null,
         'api_token' => env('IMIS_API_TOKEN') ?: null,
+        // The key IMIS generated for this system's Executive Dashboard feed
+        // (ImisSummaryController). Unset = the feed answers 404.
+        'feed_key' => env('IMIS_FEED_KEY'),
     ],
 
 ];
