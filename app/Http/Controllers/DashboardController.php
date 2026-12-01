@@ -113,7 +113,7 @@ class DashboardController extends Controller
             'COALESCE(SUM(date_received BETWEEN ? AND ?), 0) AS received',
             "COALESCE(SUM(action_date IS NOT NULL AND csc_action IN ({$marks($finals)}) AND action_date BETWEEN ? AND ?), 0) AS acted",
             "COALESCE(SUM({$unacted}), 0) AS backlog",
-            "COALESCE(SUM(is_first_time_entrant = 1 AND csc_action IN ({$marks($approved)}) AND action_date BETWEEN ? AND ?), 0) AS first_time",
+            'COALESCE(SUM(('.Appointment::ABSORBED_SQL.") AND csc_action IN ({$marks($approved)}) AND action_date BETWEEN ? AND ?), 0) AS first_time",
             "COALESCE(SUM({$unacted} AND processed_by = ?), 0) AS field_office_queue",
             "COALESCE(SUM({$unacted} AND processed_by = ?), 0) AS psed_queue",
         ]);

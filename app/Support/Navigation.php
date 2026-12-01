@@ -39,6 +39,7 @@ class Navigation
             $items[] = ['label' => 'Summary Agencies', 'href' => '/settings/summary-agencies', 'icon' => 'database'];
             $items[] = ['label' => 'Opening Balances', 'href' => '/settings/opening-balances', 'icon' => 'chartBar'];
             $items[] = ['label' => 'Report Deadlines', 'href' => '/settings/report-deadlines', 'icon' => 'calendar'];
+            $items[] = ['label' => 'Absorption Eligibilities', 'href' => '/settings/absorption-eligibilities', 'icon' => 'checkCircle'];
             $items[] = ['label' => 'Positions', 'href' => '/settings/positions', 'icon' => 'clipboard'];
             $items[] = ['label' => 'Audit Trail', 'href' => '/audit-trail', 'icon' => 'activity'];
         }

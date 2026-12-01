@@ -2,6 +2,7 @@
 
 namespace App\Services\Reports;
 
+use App\Models\Appointment;
 use App\Services\OpeningBalances;
 use Illuminate\Support\Facades\DB;
 
@@ -73,7 +74,7 @@ final class MonthlyFigures
             $add("m{$month}_acted", $acted, $actedValues);
             $add("m{$month}_rejected", "({$acted}) AND csc_action IN ({$marks($rejected)})", [...$actedValues, ...$rejected]);
 
-            $firstTime = "is_first_time_entrant = 1 AND csc_action IN ({$marks($approved)}) AND action_date BETWEEN ? AND ?";
+            $firstTime = '('.Appointment::ABSORBED_SQL.") AND csc_action IN ({$marks($approved)}) AND action_date BETWEEN ? AND ?";
             $firstTimeValues = [...$approved, $start, $end];
             $add("m{$month}_first_m", "({$firstTime}) AND sex = 'M'", $firstTimeValues);
             $add("m{$month}_first_f", "({$firstTime}) AND sex = 'F'", $firstTimeValues);

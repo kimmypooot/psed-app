@@ -28,6 +28,7 @@ class AuditTrailController extends Controller
         'position' => ['Positions', 'position.'],
         'deadline' => ['Report deadlines', 'deadline.'],
         'opening_balance' => ['Opening balances', 'opening_balance.'],
+        'absorption' => ['Absorption eligibilities', 'absorption.'],
         'report' => ['Reports', 'report.'],
         'auth' => ['Sign-ins and sign-outs', ['login', 'logout', 'session.limit_reached', 'office.switched']],
     ];
@@ -63,6 +64,7 @@ class AuditTrailController extends Controller
         'deadline.remove' => ['Removed a month\'s report deadline', 'neutral'],
         'opening_balance.set' => ['Set an opening balance', 'info'],
         'opening_balance.clear' => ['Cleared an opening balance', 'neutral'],
+        'absorption.update' => ['Changed which eligibilities count toward absorption', 'info'],
         'report.generate' => ['Generated a report', 'neutral'],
     ];
 

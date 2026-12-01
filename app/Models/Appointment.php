@@ -213,9 +213,16 @@ class Appointment extends Model
         });
     }
 
+    /**
+     * Absorbed into government service: a first-time entrant who used a CSC-issued eligibility (the list PSED
+     * keeps at Settings > Absorption Eligibilities). As SQL, so the reports' aggregate queries share the rule.
+     */
+    public const ABSORBED_SQL = 'is_first_time_entrant = 1 AND eligibility_type IN (SELECT eligibility FROM absorption_eligibilities)';
+
+    /** Absorbed (see ABSORBED_SQL) and approved or validated in the period: the Absorption Report's list. */
     public function scopeFirstTimeApprovedBetween(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
     {
-        return $query->where('is_first_time_entrant', true)
+        return $query->whereRaw(self::ABSORBED_SQL)
             ->whereIn('csc_action', config('psed.approved_actions'))
             ->whereBetween('action_date', [$from->toDateString(), $to->toDateString()]);
     }
