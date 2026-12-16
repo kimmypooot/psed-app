@@ -141,6 +141,10 @@ const sections = computed(() => (data.value?.sections ?? []).filter((s) => shown
             <ul v-if="data.flags.length" class="flex flex-wrap gap-2" aria-label="Marks on this appointment">
                 <li v-for="flag in data.flags" :key="flag"><Badge tone="info">{{ flag }}</Badge></li>
             </ul>
+            <p v-if="data.absorption" class="flex flex-wrap items-center gap-2 text-sm">
+                <Badge :tone="data.absorption.tone">{{ data.absorption.label }}</Badge>
+                <span class="text-text-muted">{{ data.absorption.note }}</span>
+            </p>
 
             <section v-for="section in sections" :key="section.title" :aria-label="section.title">
                 <h3 class="mb-2 border-b border-border pb-1 text-sm font-semibold text-text">{{ section.title }}</h3>

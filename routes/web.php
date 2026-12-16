@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbsorptionEligibilityController;
 use App\Http\Controllers\AgencySettingsController;
 use App\Http\Controllers\AppointmentAnalyticsController;
 use App\Http\Controllers\AppointmentController;
@@ -123,6 +124,10 @@ Route::middleware('auth')->group(function () {
     // Which row of the Summary Database workbook each agency belongs to, where the names do not match by themselves: PSED administrators only.
     Route::get('/settings/summary-agencies', [SummaryAgencyController::class, 'index'])->name('settings.summary-agencies');
     Route::put('/settings/summary-agencies', [SummaryAgencyController::class, 'update'])->middleware('throttle:30,1')->name('settings.summary-agencies.update');
+
+    // Which eligibilities count toward absorption (the CSC-issued ones): PSED administrators only.
+    Route::get('/settings/absorption-eligibilities', [AbsorptionEligibilityController::class, 'index'])->name('settings.absorption-eligibilities');
+    Route::put('/settings/absorption-eligibilities', [AbsorptionEligibilityController::class, 'update'])->middleware('throttle:30,1')->name('settings.absorption-eligibilities.update');
 
     // The position titles suggested on the appointment form: PSED administrators only.
     Route::get('/settings/positions', [PositionController::class, 'index'])->name('settings.positions');

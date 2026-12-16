@@ -23,7 +23,8 @@ class MonthlyFiguresTest extends TestCase
         mt_srand(20260);
         $offices = FieldOffice::factory()->count(3)->create();
         $actions = ['Approved', 'Approved', 'Disapproved', 'Invalidated', 'Validated', 'Pending', null];
-        $eligibility = [null, 'N/A', 'CS Professional', 'CS Sub-professional'];
+        // CSC-issued (absorbed when first-time) and not (a PRC board licence), so the absorption rule is exercised.
+        $eligibility = [null, 'N/A', 'CS Professional', 'CS Subprofessional', 'CS Professional', 'RA 1080 (Nurse)'];
 
         foreach (range(1, 220) as $i) {
             $received = CarbonImmutable::create(2025, 11, 1)->addDays(mt_rand(0, 420));

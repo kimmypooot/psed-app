@@ -83,7 +83,7 @@ class AppointmentAnalyticsController extends Controller
         $total = 0;
         $outcome = ['approved' => 0, 'rejected' => 0, 'pending' => 0];
         $actions = [];
-        $flags = ['pwd' => 0, 'indigenous' => 0, 'solo_parent' => 0, 'k12' => 0, 'first_time' => 0];
+        $flags = ['pwd' => 0, 'indigenous' => 0, 'solo_parent' => 0, 'k12' => 0, 'first_time' => 0, 'absorbed' => 0];
         $dims = array_fill_keys(['employment_status', 'nature', 'level', 'sector', 'sex', 'eligibility', 'publication', 'grade', 'processed_by', 'office', 'agency', 'position'], []);
         $months = [];
         $days = [];
@@ -102,6 +102,8 @@ class AppointmentAnalyticsController extends Controller
             foreach ([['pwd', $r->is_pwd], ['indigenous', $r->is_indigenous], ['solo_parent', $r->is_solo_parent], ['k12', $r->is_k12_graduate], ['first_time', $r->is_first_time_entrant]] as [$key, $on]) {
                 $flags[$key] += $on ? 1 : 0;
             }
+            // Absorbed as the reports count it: a first-time entrant, with a CSC-issued eligibility, approved or validated.
+            $flags['absorbed'] += $r->is_first_time_entrant && $group === 'approved' && Appointment::countsTowardAbsorption($r->eligibility_type) ? 1 : 0;
 
             $grade = (int) $r->salary_grade;
             $band = collect(self::GRADE_BANDS)->first(fn ($b) => $grade >= $b[0] && $grade <= $b[1])[2] ?? 'Other';

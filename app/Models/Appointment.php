@@ -213,10 +213,45 @@ class Appointment extends Model
         });
     }
 
+    /**
+     * Absorbed into government service: a first-time entrant who used a CSC-issued eligibility (the list PSED
+     * keeps at Settings > Absorption Eligibilities). As SQL, so the reports' aggregate queries share the rule.
+     */
+    public const ABSORBED_SQL = 'is_first_time_entrant = 1 AND eligibility_type IN (SELECT eligibility FROM absorption_eligibilities)';
+
+    /** Absorbed (see ABSORBED_SQL) and approved or validated in the period: the Absorption Report's list. */
     public function scopeFirstTimeApprovedBetween(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
     {
-        return $query->where('is_first_time_entrant', true)
+        return $query->whereRaw(self::ABSORBED_SQL)
             ->whereIn('csc_action', config('psed.approved_actions'))
             ->whereBetween('action_date', [$from->toDateString(), $to->toDateString()]);
+    }
+
+    /** Absorbed and approved or validated, whenever: the appointments list's "Absorbed" filter. */
+    public function scopeAbsorbed(Builder $query): Builder
+    {
+        return $query->whereRaw(self::ABSORBED_SQL)->whereIn('csc_action', config('psed.approved_actions'));
+    }
+
+    /** Whether the eligibility used counts toward absorption (Settings > Absorption Eligibilities). */
+    public static function countsTowardAbsorption(?string $eligibility): bool
+    {
+        return $eligibility !== null && isset(AbsorptionEligibility::names()[$eligibility]);
+    }
+
+    /**
+     * Where a first-time entrant stands on absorption, as the reports count it: 'absorbed' (approved or validated),
+     * 'awaiting' (counts once approved or validated), 'rejected', or 'not_counted' (eligibility missing or not
+     * CSC-issued). Null when the appointment is not a first-time entrant.
+     */
+    public function absorptionStatus(): ?string
+    {
+        return match (true) {
+            ! $this->is_first_time_entrant => null,
+            ! self::countsTowardAbsorption($this->eligibility_type) => 'not_counted',
+            in_array($this->csc_action, config('psed.approved_actions'), true) => 'absorbed',
+            in_array($this->csc_action, config('psed.rejected_actions'), true) => 'rejected',
+            default => 'awaiting',
+        };
     }
 }

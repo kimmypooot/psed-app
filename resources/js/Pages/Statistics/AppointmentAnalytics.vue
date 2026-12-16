@@ -75,6 +75,7 @@ const groups = computed(() => [
     { label: 'Solo parents', value: s.value.flags.solo_parent, icon: 'userPlus' },
     { label: 'K-12 graduates', value: s.value.flags.k12, icon: 'clipboard' },
     { label: 'First-time eligibility users', value: s.value.flags.first_time, icon: 'checkCircle' },
+    { label: 'Absorbed (CSC eligibility, approved)', value: s.value.flags.absorbed, icon: 'userPlus' },
 ]);
 
 const turnaroundMax = computed(() => Math.max(1, ...s.value.turnaround.bands.map((b) => b.count)));
@@ -177,7 +178,7 @@ const agingTotal = computed(() => s.value.aging.reduce((t, a) => t + a.count, 0)
                 </div>
 
                 <Card title="Special groups and eligibility" icon="users" description="A person can belong to more than one group, so these do not add up to the total.">
-                    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
                         <li v-for="g in groups" :key="g.label" class="rounded-lg border border-border p-3 transition-colors hover:border-primary/30 hover:bg-info-bg/40">
                             <div class="flex items-center gap-2 text-xs text-text-muted"><Icon :name="g.icon" size="sm" class="text-primary" />{{ g.label }}</div>
                             <p class="mt-1 text-2xl font-bold text-text tabular-nums">{{ n(g.value) }}</p>

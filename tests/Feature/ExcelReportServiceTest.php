@@ -141,6 +141,9 @@ class ExcelReportServiceTest extends TestCase
         $this->make(1, ['csc_action' => 'Approved', 'action_date' => '2026-10-12', 'is_first_time_entrant' => false]);
         $this->make(1, ['csc_action' => 'Disapproved', 'action_date' => '2026-10-12', 'is_first_time_entrant' => true]);
         $this->make(1, ['csc_action' => 'Approved', 'action_date' => '2026-09-12', 'is_first_time_entrant' => true]);
+        // Not counted: the eligibility used is not CSC-issued (a PRC board licence), or there is none.
+        $this->make(1, ['csc_action' => 'Approved', 'action_date' => '2026-10-12', 'eligibility_type' => 'RA 1080 (Nurse)', 'is_first_time_entrant' => true]);
+        $this->make(1, ['csc_action' => 'Approved', 'action_date' => '2026-10-12', 'eligibility_type' => null, 'is_first_time_entrant' => true]);
 
         $sheet = $this->run_(ReportType::Absorption)->getSheet(0);
 
@@ -159,7 +162,7 @@ class ExcelReportServiceTest extends TestCase
 
     public function test_absorption_pushes_the_signatures_down_when_there_are_more_rows_than_the_template_holds(): void
     {
-        $this->make(30, ['csc_action' => 'Approved', 'action_date' => '2026-10-10', 'is_first_time_entrant' => true]);
+        $this->make(30, ['csc_action' => 'Approved', 'action_date' => '2026-10-10', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true]);
 
         $sheet = $this->run_(ReportType::Absorption)->getSheet(0);
 
@@ -200,8 +203,8 @@ class ExcelReportServiceTest extends TestCase
 
     public function test_ipmr_fills_the_selected_months_column_which_skips_the_semester_column(): void
     {
-        $this->make(2, ['sex' => 'M', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'is_first_time_entrant' => true]);
-        $this->make(1, ['sex' => 'F', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'is_first_time_entrant' => true]);
+        $this->make(2, ['sex' => 'M', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true]);
+        $this->make(1, ['sex' => 'F', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true]);
         $this->make(1, ['date_received' => '2025-12-20', 'csc_action' => 'Approved', 'action_date' => '2026-10-02']);  // 2025 carry-over
 
         $sheet = $this->run_(ReportType::Ipmr, 10)->getSheetByName('IPMR 2026');
@@ -260,8 +263,8 @@ class ExcelReportServiceTest extends TestCase
     public function test_consolidated_absorption_uses_each_rows_imis_code_and_leaves_the_signatures_blank(): void
     {
         $other = $this->otherOffice();
-        $this->make(1, ['csc_action' => 'Approved', 'action_date' => '2026-10-10', 'is_first_time_entrant' => true, 'last_name' => 'Aaa']);
-        Appointment::factory()->create(['field_office_id' => $other->id, 'csc_action' => 'Approved', 'action_date' => '2026-10-11', 'is_first_time_entrant' => true, 'last_name' => 'Bbb']);
+        $this->make(1, ['csc_action' => 'Approved', 'action_date' => '2026-10-10', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true, 'last_name' => 'Aaa']);
+        Appointment::factory()->create(['field_office_id' => $other->id, 'csc_action' => 'Approved', 'action_date' => '2026-10-11', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true, 'last_name' => 'Bbb']);
 
         $sheet = $this->consolidated(ReportType::Absorption)->getSheet(0);
 
@@ -304,8 +307,8 @@ class ExcelReportServiceTest extends TestCase
     public function test_consolidated_ipmr_adds_up_the_offices(): void
     {
         $other = $this->otherOffice();
-        $this->make(1, ['sex' => 'M', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'is_first_time_entrant' => true]);
-        Appointment::factory()->create(['field_office_id' => $other->id, 'sex' => 'F', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'is_first_time_entrant' => true]);
+        $this->make(1, ['sex' => 'M', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true]);
+        Appointment::factory()->create(['field_office_id' => $other->id, 'sex' => 'F', 'date_received' => '2026-10-05', 'csc_action' => 'Approved', 'action_date' => '2026-10-09', 'eligibility_type' => 'CS Professional', 'is_first_time_entrant' => true]);
 
         $sheet = $this->consolidated(ReportType::Ipmr)->getSheetByName('IPMR 2026');
 

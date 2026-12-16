@@ -96,7 +96,7 @@ const actionTone = (action) =>
                     <span class="mt-1 flex items-center gap-1 font-medium text-primary">See what is pending<Icon name="arrowRight" size="sm" /></span>
                 </MetricCard>
             </Link>
-            <MetricCard label="First-time entrants" :value="stats.first_time" icon="userPlus" tone="info">absorbed this month</MetricCard>
+            <MetricCard label="Absorbed" :value="stats.first_time" icon="userPlus" tone="info">first-time entrants with a CSC eligibility, this month</MetricCard>
         </div>
 
         <!-- What this office carried into the year, and how much of it is still waiting -->

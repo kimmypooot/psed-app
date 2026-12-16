@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import Icon from '../UI/Icon.vue';
 import { trapTabKey } from '../../Utils/focusTrap';
 import { toast, useDialog } from '../../Composables/useDialog';
@@ -50,17 +50,23 @@ const onKeydown = (event) => {
 };
 
 // Server flash messages → toasts.
+const showFlash = (page) => {
+    // Sign-in pages show their own status message inline.
+    if (!page.component || page.component.startsWith('Auth/')) return;
+
+    const flash = page.props?.flash ?? {};
+    if (flash.status) toast.success(flash.status);
+    if (flash.error) toast.error(flash.error);
+};
+
+const initialPage = usePage();
 let removeListener;
 onMounted(() => {
     document.addEventListener('keydown', onKeydown, true);
-    removeListener = router.on('success', (event) => {
-        // Sign-in pages show their own status message inline.
-        if (event.detail.page.component.startsWith('Auth/')) return;
-
-        const flash = event.detail.page.props.flash ?? {};
-        if (flash.status) toast.success(flash.status);
-        if (flash.error) toast.error(flash.error);
-    });
+    // A full page load (not an Inertia visit) fires no 'success', e.g. a plain download link that
+    // failed and was redirected back with the reason, so the first page's flash is shown here.
+    showFlash(initialPage);
+    removeListener = router.on('success', (event) => showFlash(event.detail.page));
 });
 
 onBeforeUnmount(() => {
