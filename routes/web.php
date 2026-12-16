@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
     // The same list, one MOA sheet at a time: Plantilla, and Casual / Contractual (the "CasualCon" sheet).
     Route::get('/appointments/plantilla', [AppointmentController::class, 'index'])->defaults('type', 'plantilla')->name('appointments.plantilla');
     Route::get('/appointments/casual-contractual', [AppointmentController::class, 'index'])->defaults('type', 'casual-contractual')->name('appointments.casual');
+    Route::post('/appointments/release', [AppointmentController::class, 'release'])->middleware('throttle:30,1')->name('appointments.release');
     Route::resource('appointments', AppointmentController::class)->except('show');
 
     // Qualification Standards: the standards, issuances, memorandums and policies that guide processing. Everyone reads;

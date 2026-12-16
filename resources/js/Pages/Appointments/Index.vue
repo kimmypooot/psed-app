@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import StaffLayout from '@/Layouts/StaffLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
@@ -16,7 +16,7 @@ import TextInput from '@/Components/Forms/TextInput.vue';
 import AppointmentDetailsModal from '@/Components/Appointments/AppointmentDetailsModal.vue';
 import ImportModal from '@/Components/Appointments/ImportModal.vue';
 import { useListFilters } from '@/Composables/useListFilters';
-import { confirm } from '@/Composables/useDialog';
+import { confirm, toast } from '@/Composables/useDialog';
 
 const props = defineProps({
     appointments: { type: Object, required: true },
@@ -28,6 +28,7 @@ const props = defineProps({
     /** { all, plantilla, casual, pending, acted }: the whole list's size, whatever the filters leave. */
     counts: { type: Object, required: true },
     pageSizes: { type: Array, default: () => [15, 25, 50, 100] },
+    today: { type: String, required: true },
 });
 
 // Each MOA sheet is its own list at its own address; the filters and paging stay on it.
@@ -158,6 +159,34 @@ const remove = async (a) => {
 
 const rows = computed(() => props.appointments.data);
 
+// Batch release: tick acted appointments on this page, give them one date of release.
+const releasable = computed(() => rows.value.filter((a) => a.can_release));
+const selected = ref([]);
+const releaseDate = ref(props.today);
+const releasing = ref(false);
+const allSelected = computed(() => releasable.value.length > 0 && selected.value.length === releasable.value.length);
+const toggleAll = () => (selected.value = allSelected.value ? [] : releasable.value.map((a) => a.id));
+// A new page or filter shows other rows, so nothing stays ticked out of sight.
+watch(rows, () => (selected.value = []));
+
+const release = async () => {
+    const count = selected.value.length;
+    const ok = await confirm({
+        title: `Release ${count} appointment${count === 1 ? '' : 's'}?`,
+        text: `The date of release will be ${formatDate(releaseDate.value)}.`,
+        confirmText: 'Release',
+    });
+    if (!ok) return;
+
+    router.post('/appointments/release', { ids: selected.value, release_date: releaseDate.value }, {
+        preserveScroll: true,
+        preserveState: true,
+        onStart: () => (releasing.value = true),
+        onFinish: () => (releasing.value = false),
+        onError: (errors) => toast.error(Object.values(errors)[0]),
+    });
+};
+
 // Importing from the MOA form.
 const importing = ref(false);
 
@@ -277,6 +306,13 @@ const view = (appointment) => {
             </label>
         </div>
 
+        <form v-if="selected.length" class="mb-2 flex flex-wrap items-end gap-3 rounded-lg border border-primary/30 bg-info-bg p-3" @submit.prevent="release">
+            <p class="self-center text-sm font-medium text-primary" aria-live="polite">{{ selected.length }} selected</p>
+            <TextInput id="release-date" v-model="releaseDate" type="date" label="Date of release" :max="today" required />
+            <Button type="submit" variant="success" :disabled="releasing">Mark as released</Button>
+            <Button variant="ghost" @click="selected = []">Cancel</Button>
+        </form>
+
         <div class="transition-opacity duration-150 motion-reduce:transition-none" :class="loading ? 'opacity-60' : ''" :aria-busy="loading">
         <Table :empty="!rows.length">
             <template #empty>
@@ -294,6 +330,7 @@ const view = (appointment) => {
 
             <thead>
                 <tr>
+                    <th v-if="releasable.length" scope="col"><input type="checkbox" :checked="allSelected" :indeterminate="selected.length > 0 && !allSelected" aria-label="Select all on this page that can be released" @change="toggleAll" /></th>
                     <th v-if="offices.length" scope="col">Field Office</th>
                     <th scope="col" :aria-sort="ariaSort('name')"><button type="button" class="inline-flex items-center gap-1 font-semibold" @click="sortBy('name')">Appointee <Icon name="sort" size="sm" /></button></th>
                     <th scope="col" :aria-sort="ariaSort('agency')"><button type="button" class="inline-flex items-center gap-1 font-semibold" @click="sortBy('agency')">Agency <Icon name="sort" size="sm" /></button></th>
@@ -308,6 +345,7 @@ const view = (appointment) => {
             </thead>
             <tbody>
                 <tr v-for="a in rows" :key="a.id" class="cursor-pointer" :class="rail(a)" @click="openRow($event, a)">
+                    <td v-if="releasable.length"><input v-if="a.can_release" v-model="selected" type="checkbox" :value="a.id" :aria-label="`Select ${a.full_name} for release`" /></td>
                     <td v-if="offices.length" class="text-xs">{{ a.office }}</td>
                     <td>
                         <button type="button" class="text-left text-xs font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" @click="view(a)">{{ a.full_name }}</button>

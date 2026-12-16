@@ -19,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -134,6 +135,7 @@ class AppointmentController extends Controller
             // The tabs and the Pending / Acted upon switch: counts of the whole list, not of what the filters leave.
             'counts' => $this->counts($user->seesAllOffices() ? ($filters['office'] ?? null) : $user->field_office_id, $type),
             'pageSizes' => self::PAGE_SIZES,
+            'today' => now()->toDateString(),
             'agencies' => $this->lookups->agenciesFor($user->seesAllOffices() ? ($filters['office'] ?? null) : $user->field_office_id),
             'offices' => $user->seesAllOffices() ? $this->lookups->offices() : [],
         ]);
@@ -415,6 +417,45 @@ class AppointmentController extends Controller
         return redirect()->route('appointments.index')->with('status', "{$appointment->full_name} was updated.");
     }
 
+    /** Releases several acted appointments at once, all with the same date: all of them, or none. */
+    public function release(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'max:'.max(self::PAGE_SIZES)],
+            'ids.*' => ['integer', 'distinct'],
+            'release_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+        ], [
+            'ids.required' => 'Tick the appointments to release.',
+            'release_date.before_or_equal' => 'The release date cannot be in the future.',
+        ]);
+
+        $count = DB::transaction(function () use ($data, $request) {
+            // Locked, so two people releasing the same rows cannot overwrite each other's date.
+            $appointments = Appointment::with('fieldOffice')->whereIn('id', $data['ids'])->lockForUpdate()->get();
+
+            $refused = $appointments
+                ->reject(fn (Appointment $a) => $this->canRelease($a, $request->user())
+                    && $a->action_date->toDateString() <= $data['release_date'])
+                ->map(fn (Appointment $a) => $a->full_name);
+
+            if ($refused->isNotEmpty() || $appointments->count() !== count($data['ids'])) {
+                throw ValidationException::withMessages(['ids' => 'Nothing was released. Refresh the list and check '
+                    .($refused->isEmpty() ? 'your selection' : $refused->implode('; '))
+                    .': each needs a CSC action on or before the release date, no release date yet, and to be yours to act on.']);
+            }
+
+            foreach ($appointments as $appointment) {
+                $before = Arr::except($appointment->toArray(), ['updated_at', 'field_office']);
+                $appointment->update(['release_date' => $data['release_date']]);
+                AuditLog::record('appointment.update', $appointment, before: $before, after: Arr::except($appointment->toArray(), ['updated_at', 'field_office']));
+            }
+
+            return $appointments->count();
+        });
+
+        return back()->with('status', $count === 1 ? '1 appointment was released.' : "{$count} appointments were released.");
+    }
+
     public function destroy(Appointment $appointment): RedirectResponse
     {
         $this->authorize('delete', $appointment);
@@ -427,6 +468,14 @@ class AppointmentController extends Controller
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Acted upon, not yet released, and this user's to record the action on. */
+    private function canRelease(Appointment $a, User $user): bool
+    {
+        return $a->isActed() && $a->release_date === null
+            && $user->can('update', $a)
+            && $user->can('record-action', [$a->fieldOffice, $a->processed_by]);
+    }
 
     private function officeFor(AppointmentRequest $request): FieldOffice
     {
@@ -620,6 +669,7 @@ class AppointmentController extends Controller
             'office' => $a->fieldOffice?->name,
             'can_update' => $user->can('update', $a),
             'can_delete' => $user->can('delete', $a),
+            'can_release' => $this->canRelease($a, $user),
         ];
     }
 

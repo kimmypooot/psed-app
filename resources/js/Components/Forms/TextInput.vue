@@ -38,6 +38,11 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    // Latest value a date or number field accepts.
+    max: {
+        type: String,
+        default: undefined,
+    },
     // Optional Icon name shown inside the field, before the text.
     icon: {
         type: String,
@@ -75,6 +80,7 @@ defineEmits(['update:modelValue']);
                 :autofocus="autofocus"
                 :aria-invalid="invalid"
                 :disabled="disabled"
+                :max="max"
                 :list="suggestions.length ? `${id}-suggestions` : undefined"
                 class="block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-text shadow-xs transition-colors hover:border-primary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-muted"
                 :class="{ 'pl-9': icon }"
