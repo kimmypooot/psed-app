@@ -144,7 +144,7 @@ class AppointmentsTest extends TestCase
     public function test_the_dialog_summarises_where_the_appointment_stands(): void
     {
         $this->travelTo('2026-11-13 10:00:00');
-        $waiting = Appointment::factory()->create(['field_office_id' => $this->office->id, 'date_received' => '2026-10-02', 'csc_action' => null, 'pending_reason' => 'Awaiting the CAR', 'is_pwd' => true, 'is_first_time_entrant' => true]);
+        $waiting = Appointment::factory()->create(['field_office_id' => $this->office->id, 'date_received' => '2026-10-02', 'csc_action' => null, 'pending_reason' => 'Awaiting the CAR', 'is_pwd' => true, 'is_first_time_entrant' => true, 'eligibility_type' => 'CS Professional']);
         $approved = Appointment::factory()->create(['field_office_id' => $this->office->id, 'date_received' => '2026-10-01', 'csc_action' => 'Approved', 'action_date' => '2026-10-06', 'release_date' => '2026-10-08']);
         $rejected = Appointment::factory()->create(['field_office_id' => $this->office->id, 'date_received' => '2026-10-01', 'csc_action' => 'Disapproved', 'action_date' => '2026-10-03', 'disapproval_reason' => 'No eligibility']);
 

@@ -62,6 +62,8 @@ class AbsorptionEligibilityController extends Controller
         });
 
         if ($before !== $after) {
+            // The dashboard and analytics cache their figures; the absorbed counts just changed.
+            Appointment::bumpStatsVersion();
             AuditLog::record('absorption.update', before: ['eligibilities' => $before], after: ['eligibilities' => $after]);
         }
 

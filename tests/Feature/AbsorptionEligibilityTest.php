@@ -97,6 +97,48 @@ class AbsorptionEligibilityTest extends TestCase
                     && collect($list)->contains(fn ($e) => $e['name'] === 'RA 1080 (Nurse)' && ! $e['counts'] && $e['appointments'] === 1)));
     }
 
+    public function test_the_appointments_list_marks_and_filters_who_is_absorbed(): void
+    {
+        $absorbed = $this->absorbed('CS Professional');
+        $nurse = $this->absorbed('RA 1080 (Nurse)');
+        $pending = $this->absorbed('CS Subprofessional', ['csc_action' => null, 'action_date' => null]);
+        Appointment::factory()->create(['field_office_id' => $this->office->id]);   // not a first-time entrant
+
+        $rows = fn (string $query = '') => collect($this->actingAs($this->psed)->get('/appointments'.$query)
+            ->assertOk()->viewData('page')['props']['appointments']['data'])->keyBy('id');
+
+        $all = $rows();
+        $this->assertSame('absorbed', $all[$absorbed->id]['absorption']);
+        $this->assertSame('not_counted', $all[$nurse->id]['absorption']);
+        $this->assertSame('awaiting', $all[$pending->id]['absorption']);
+
+        $this->assertSame([$absorbed->id], $rows('?absorption=absorbed')->keys()->all());
+    }
+
+    public function test_the_details_label_a_first_time_entrant_only_when_absorption_counts_it(): void
+    {
+        $nurse = $this->absorbed('RA 1080 (Nurse)');
+        $absorbed = $this->absorbed('CS Professional');
+
+        $this->actingAs($this->psed)->getJson("/appointments/{$nurse->id}/details")
+            ->assertJsonPath('absorption', null)
+            ->assertJsonPath('flags', fn ($flags) => ! in_array('First-time entrant', $flags, true));
+        $this->actingAs($this->psed)->getJson("/appointments/{$absorbed->id}/details")
+            ->assertJsonPath('absorption.label', 'Absorbed')
+            ->assertJsonPath('flags', fn ($flags) => in_array('First-time entrant', $flags, true));
+    }
+
+    public function test_analytics_shows_the_absorbed_beside_the_first_time_entrants(): void
+    {
+        $this->absorbed('CS Professional', ['date_received' => '2026-10-01']);
+        $this->absorbed('RA 1080 (Nurse)', ['date_received' => '2026-10-01']);
+
+        $flags = $this->actingAs($this->psed)->get('/statistics/appointments?year=2026')->viewData('page')['props']['stats']['flags'];
+
+        $this->assertSame(2, $flags['first_time']);
+        $this->assertSame(1, $flags['absorbed']);
+    }
+
     public function test_field_office_staff_cannot_change_the_list(): void
     {
         $staff = User::factory()->fieldOffice($this->office->id)->create();

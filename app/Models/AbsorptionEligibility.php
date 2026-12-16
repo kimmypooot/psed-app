@@ -13,6 +13,16 @@ class AbsorptionEligibility extends Model
 {
     protected $fillable = ['eligibility', 'updated_by'];
 
+    /**
+     * The eligibilities that count, as a lookup set (name => true), read once per request.
+     *
+     * @return array<string, true>
+     */
+    public static function names(): array
+    {
+        return once(fn () => array_fill_keys(self::pluck('eligibility')->all(), true));
+    }
+
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

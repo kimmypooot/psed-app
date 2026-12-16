@@ -58,6 +58,8 @@ const filters = useListFilters(basePath, { ...props.filters });
 
 const gradeOptions = Array.from({ length: 33 }, (_, i) => ({ value: String(i + 1), label: `SG ${i + 1}` }));
 const processorOptions = [{ value: 'field_office', label: 'Field Office' }, { value: 'psed', label: 'PSED' }];
+// Who the Absorption Report counts: first-time entrants with a CSC-issued eligibility, approved or validated.
+const absorptionOptions = [{ value: 'absorbed', label: 'Absorbed' }];
 // The Pending / Acted upon switch: the thing staff come here to do, one click instead of a dropdown.
 const triage = computed(() => [
     { value: '', label: 'All', count: props.counts.pending + props.counts.acted },
@@ -80,6 +82,7 @@ const chips = computed(() => {
         list.push({ key: 'acted', label: from && to ? `Acted ${from} to ${to}` : from ? `Acted from ${from}` : `Acted until ${to}`, clear: ['acted_from', 'acted_to'] });
     }
     if (filters.processor) list.push({ key: 'processor', label: `Processed by ${processorOptions.find((o) => o.value === filters.processor)?.label ?? filters.processor}`, clear: ['processor'] });
+    if (filters.absorption) list.push({ key: 'absorption', label: absorptionOptions.find((o) => o.value === filters.absorption)?.label ?? 'Absorption', clear: ['absorption'] });
     if (filters.office) list.push({ key: 'office', label: props.offices.find((o) => String(o.id) === String(filters.office))?.name ?? 'Field Office', clear: ['office'] });
 
     return list;
@@ -118,11 +121,11 @@ const openRow = (event, appointment) => {
 const officeOptions = computed(() => props.offices.map((o) => ({ value: String(o.id), label: o.name })));
 
 const hasFilters = computed(() =>
-    ['search', 'sg', 'agency', 'date_from', 'date_to', 'acted_from', 'acted_to', 'processor', 'status', 'office'].some((key) => filters[key] !== '' && filters[key] != null),
+    ['search', 'sg', 'agency', 'date_from', 'date_to', 'acted_from', 'acted_to', 'processor', 'status', 'office', 'absorption'].some((key) => filters[key] !== '' && filters[key] != null),
 );
 
 const reset = () => {
-    for (const key of ['search', 'sg', 'agency', 'date_from', 'date_to', 'acted_from', 'acted_to', 'processor', 'status', 'office']) filters[key] = '';
+    for (const key of ['search', 'sg', 'agency', 'date_from', 'date_to', 'acted_from', 'acted_to', 'processor', 'status', 'office', 'absorption']) filters[key] = '';
 };
 
 const sortBy = (column) => {
@@ -247,6 +250,10 @@ const view = (appointment) => {
                 <label for="f-processor" class="block text-sm font-medium text-text">Processed by</label>
                 <Combobox :allow-custom="false" id="f-processor" v-model="filters.processor" :options="processorOptions" placeholder="Anyone" class="mt-1" />
             </div>
+            <div>
+                <label for="f-absorption" class="block text-sm font-medium text-text">Absorption</label>
+                <Combobox :allow-custom="false" id="f-absorption" v-model="filters.absorption" :options="absorptionOptions" placeholder="Any" class="mt-1" />
+            </div>
         </div>
 
         <!-- What is narrowing the list right now, each removable -->
@@ -304,7 +311,8 @@ const view = (appointment) => {
                     <td v-if="offices.length" class="text-xs">{{ a.office }}</td>
                     <td>
                         <button type="button" class="text-left text-xs font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" @click="view(a)">{{ a.full_name }}</button>
-                        <div v-if="a.is_first_time_entrant" class="mt-0.5"><Badge tone="info">First-time entrant</Badge></div>
+                        <!-- Only a first-time entrant the Absorption Report counts (or will, once approved) is labelled. -->
+                        <div v-if="a.absorption === 'absorbed' || a.absorption === 'awaiting'" class="mt-0.5"><Badge tone="info">First-time entrant</Badge></div>
                     </td>
                     <td class="text-xs">{{ a.agency }}</td>
                     <td class="max-w-64 text-xs">{{ a.position }}</td>

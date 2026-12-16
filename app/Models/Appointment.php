@@ -226,4 +226,32 @@ class Appointment extends Model
             ->whereIn('csc_action', config('psed.approved_actions'))
             ->whereBetween('action_date', [$from->toDateString(), $to->toDateString()]);
     }
+
+    /** Absorbed and approved or validated, whenever: the appointments list's "Absorbed" filter. */
+    public function scopeAbsorbed(Builder $query): Builder
+    {
+        return $query->whereRaw(self::ABSORBED_SQL)->whereIn('csc_action', config('psed.approved_actions'));
+    }
+
+    /** Whether the eligibility used counts toward absorption (Settings > Absorption Eligibilities). */
+    public static function countsTowardAbsorption(?string $eligibility): bool
+    {
+        return $eligibility !== null && isset(AbsorptionEligibility::names()[$eligibility]);
+    }
+
+    /**
+     * Where a first-time entrant stands on absorption, as the reports count it: 'absorbed' (approved or validated),
+     * 'awaiting' (counts once approved or validated), 'rejected', or 'not_counted' (eligibility missing or not
+     * CSC-issued). Null when the appointment is not a first-time entrant.
+     */
+    public function absorptionStatus(): ?string
+    {
+        return match (true) {
+            ! $this->is_first_time_entrant => null,
+            ! self::countsTowardAbsorption($this->eligibility_type) => 'not_counted',
+            in_array($this->csc_action, config('psed.approved_actions'), true) => 'absorbed',
+            in_array($this->csc_action, config('psed.rejected_actions'), true) => 'rejected',
+            default => 'awaiting',
+        };
+    }
 }

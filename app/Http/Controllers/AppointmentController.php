@@ -59,6 +59,7 @@ class AppointmentController extends Controller
             'acted_to' => ['nullable', 'date'],
             'processor' => ['nullable', 'in:field_office,psed'],
             'status' => ['nullable', 'in:pending,acted'],
+            'absorption' => ['nullable', 'in:absorbed'],
             'office' => ['nullable', 'integer'],
             'sort' => ['nullable', 'in:'.implode(',', array_keys(self::SORTS))],
             'dir' => ['nullable', 'in:asc,desc'],
@@ -86,7 +87,9 @@ class AppointmentController extends Controller
             ->when(! empty($filters['acted_to']), fn (Builder $q) => $q->acted()->where('action_date', '<=', $filters['acted_to']))
             ->when(! empty($filters['processor']), fn (Builder $q) => $q->where('processed_by', $filters['processor']))
             ->when(($filters['status'] ?? null) === 'pending', fn (Builder $q) => $q->unacted())
-            ->when(($filters['status'] ?? null) === 'acted', fn (Builder $q) => $q->acted());
+            ->when(($filters['status'] ?? null) === 'acted', fn (Builder $q) => $q->acted())
+            // Who the Absorption Report counts.
+            ->when(($filters['absorption'] ?? null) === 'absorbed', fn (Builder $q) => $q->absorbed());
 
         $sort = self::SORTS[$filters['sort'] ?? 'date_received'];
         $dir = $filters['dir'] ?? 'desc';
@@ -122,6 +125,7 @@ class AppointmentController extends Controller
                 'acted_to' => $filters['acted_to'] ?? '',
                 'processor' => $filters['processor'] ?? '',
                 'status' => $filters['status'] ?? '',
+                'absorption' => $filters['absorption'] ?? '',
                 'office' => $filters['office'] ?? '',
                 'sort' => $filters['sort'] ?? 'date_received',
                 'dir' => $dir,
@@ -261,7 +265,8 @@ class AppointmentController extends Controller
 
         // Only what is true: the yes/no rows that were mostly "No" are marks.
         $flags = array_values(array_filter([
-            $a->is_first_time_entrant ? 'First-time entrant' : null,
+            // Labelled only when the Absorption Report counts it (or will, once approved): a CSC-issued eligibility.
+            in_array($a->absorptionStatus(), ['absorbed', 'awaiting'], true) ? 'First-time entrant' : null,
             $a->is_pwd ? 'Person with disability' : null,
             $a->is_indigenous ? 'Indigenous group' : null,
             $a->is_solo_parent ? 'Solo parent' : null,
@@ -327,6 +332,12 @@ class AppointmentController extends Controller
             'timeline' => $timeline,
             'callout' => $callout,
             'flags' => $flags,
+            // A first-time entrant the Absorption Report counts: when it is counted.
+            'absorption' => match ($a->absorptionStatus()) {
+                'absorbed' => ['tone' => 'success', 'label' => 'Absorbed', 'note' => 'Counted in the Absorption Report and IPMR item 5 of the month of its date of action.'],
+                'awaiting' => ['tone' => 'info', 'label' => 'Absorbed once approved', 'note' => 'Counted in the Absorption Report when it is approved or validated.'],
+                default => null,
+            },
             // `empty` fields are folded away in the dialog, so what is shown is what was recorded.
             'sections' => collect($sections)->map(fn ($s) => [
                 'title' => $s['title'],
@@ -602,6 +613,7 @@ class AppointmentController extends Controller
             'nature_of_appointment' => $a->nature_of_appointment,
             'date_received' => $a->date_received?->toDateString(),
             'is_first_time_entrant' => $a->is_first_time_entrant,
+            'absorption' => $a->absorptionStatus(),
             'csc_action' => $a->csc_action,
             'processed_by' => $a->processed_by->value,
             'processed_by_label' => $a->processed_by_name,
