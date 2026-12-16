@@ -213,9 +213,9 @@ class AppointmentsTest extends TestCase
             ->assertSessionHasErrors('skoe_position');
 
         foreach (['SK Official', 'SK Secretary', 'SK Treasurer'] as $i => $position) {
-            $this->actingAs($this->fo)->post('/appointments', $this->payload(['eligibility_type' => $skoe, 'skoe_position' => $position, 'last_name' => "SK{$i}"]))
+            $this->actingAs($this->fo)->post('/appointments', $this->payload(['eligibility_type' => $skoe, 'skoe_position' => $position, 'last_name' => "Appointee{$i}"]))
                 ->assertSessionHasNoErrors();
-            $this->assertSame($position, Appointment::where('last_name', "SK{$i}")->value('skoe_position'));
+            $this->assertSame($position, Appointment::where('last_name', "Appointee{$i}")->value('skoe_position'));
         }
 
         $this->actingAs($this->fo)->post('/appointments', $this->payload(['eligibility_type' => $skoe, 'skoe_position' => 'SK Chairperson']))

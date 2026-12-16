@@ -193,7 +193,7 @@ class AppointmentImportTest extends TestCase
         $this->assertSame(6, $json['counts']['rows']);
         $this->assertSame(1, $json['counts']['ready']);
         $this->assertSame(5, $json['counts']['invalid']);
-        $this->assertSame(11, $byName['Baddate, Ana']['row']);
+        $this->assertSame(11, $byName['Baddate, Ana Cruz']['row']);
     }
 
     public function test_the_problem_list_gives_the_spreadsheet_row_and_a_readable_reason(): void
@@ -202,13 +202,13 @@ class AppointmentImportTest extends TestCase
 
         $problems = collect($this->preview($this->fo, $file)->assertOk()->json('problems'))->keyBy('name');
 
-        $this->assertSame(11, $problems['Baddate, Ana']['row']);
-        $this->assertSame('Plantilla', $problems['Baddate, Ana']['sheet']);
-        $this->assertSame('error', $problems['Baddate, Ana']['kind']);
-        $this->assertStringContainsString('date received', $problems['Baddate, Ana']['messages'][0]);
-        $this->assertSame(12, $problems['Nosex, Ana']['row']);
-        $this->assertStringContainsString('Mark the sex', $problems['Nosex, Ana']['messages'][0]);
-        $this->assertArrayNotHasKey('Fine, Ana', $problems->all());
+        $this->assertSame(11, $problems['Baddate, Ana Cruz']['row']);
+        $this->assertSame('Plantilla', $problems['Baddate, Ana Cruz']['sheet']);
+        $this->assertSame('error', $problems['Baddate, Ana Cruz']['kind']);
+        $this->assertStringContainsString('date received', $problems['Baddate, Ana Cruz']['messages'][0]);
+        $this->assertSame(12, $problems['Nosex, Ana Cruz']['row']);
+        $this->assertStringContainsString('Mark the sex', $problems['Nosex, Ana Cruz']['messages'][0]);
+        $this->assertArrayNotHasKey('Fine, Ana Cruz', $problems->all());
     }
 
     public function test_blank_rows_and_the_end_marker_are_ignored(): void
@@ -265,7 +265,7 @@ class AppointmentImportTest extends TestCase
 
         $this->assertSame(1, $json['counts']['duplicates']);
         $this->assertSame(1, $json['counts']['ready']);
-        $this->assertStringContainsString('Already in CARES', collect($json['problems'])->firstWhere('name', 'Once, Ana')['messages'][0]);
+        $this->assertStringContainsString('Already in CARES', collect($json['problems'])->firstWhere('name', 'Once, Ana Cruz')['messages'][0]);
 
         $this->actingAs($this->fo)->post('/appointments/import', ['token' => $json['token']]);
         $this->assertSame(2, Appointment::count());
@@ -296,7 +296,7 @@ class AppointmentImportTest extends TestCase
         $problems = collect($json['problems'])->keyBy('name');
 
         $this->assertSame(2, $json['counts']['ready'], 'their own, and one that names no office');
-        $this->assertStringContainsString('You can only import appointments of Field Office-Eastern Samar', $problems['Elsewhere, Ana']['messages'][0]);
+        $this->assertStringContainsString('You can only import appointments of Field Office-Eastern Samar', $problems['Elsewhere, Ana Cruz']['messages'][0]);
     }
 
     public function test_psed_can_read_the_office_from_each_row_by_name_or_imis_code(): void
@@ -312,8 +312,8 @@ class AppointmentImportTest extends TestCase
 
         $this->assertSame(2, $json['counts']['ready']);
         $problems = collect($json['problems'])->keyBy('name');
-        $this->assertStringContainsString('not a Field Office in CARES', $problems['Unknown, Ana']['messages'][0]);
-        $this->assertStringContainsString('(column A) is empty', $problems['Empty, Ana']['messages'][0]);
+        $this->assertStringContainsString('not a Field Office in CARES', $problems['Unknown, Ana Cruz']['messages'][0]);
+        $this->assertStringContainsString('(column A) is empty', $problems['Empty, Ana Cruz']['messages'][0]);
 
         $this->actingAs($this->admin)->post('/appointments/import', ['token' => $json['token']]);
         $this->assertSame($this->office->id, Appointment::where('last_name', 'Byname')->value('field_office_id'));
@@ -327,7 +327,7 @@ class AppointmentImportTest extends TestCase
         $json = $this->preview($this->admin, $file, (string) $this->other->id)->json();
 
         $this->assertSame(2, $json['counts']['ready']);
-        $this->assertSame('warning', collect($json['problems'])->firstWhere('name', 'One, Ana')['kind']);
+        $this->assertSame('warning', collect($json['problems'])->firstWhere('name', 'One, Ana Cruz')['kind']);
 
         $this->actingAs($this->admin)->post('/appointments/import', ['token' => $json['token']]);
         $this->assertSame([$this->other->id], Appointment::pluck('field_office_id')->unique()->all());
@@ -342,7 +342,7 @@ class AppointmentImportTest extends TestCase
         ]);
 
         $json = $this->preview($this->fo, $file)->json();
-        $this->assertStringContainsString('PSED processes this appointment', collect($json['problems'])->firstWhere('name', 'Psedowns, Ana')['messages'][0]);
+        $this->assertStringContainsString('PSED processes this appointment', collect($json['problems'])->firstWhere('name', 'Psedowns, Ana Cruz')['messages'][0]);
 
         $this->actingAs($this->fo)->post('/appointments/import', ['token' => $json['token']]);
 
@@ -371,7 +371,7 @@ class AppointmentImportTest extends TestCase
 
         $json = $this->preview($this->fo, $this->form([], [$casual([]), $casual(['I' => 'Wrongsheet', 'R' => 'Permanent'])]))->json();
         $this->assertSame(2, $json['counts']['casual']);
-        $this->assertStringContainsString('will list it under Plantilla', collect($json['problems'])->firstWhere('name', 'Wrongsheet, Dan')['messages'][0]);
+        $this->assertStringContainsString('will list it under Plantilla', collect($json['problems'])->firstWhere('name', 'Wrongsheet, Dan Opriasa')['messages'][0]);
 
         $this->actingAs($this->fo)->post('/appointments/import', ['token' => $json['token']]);
 
@@ -499,8 +499,8 @@ class AppointmentImportTest extends TestCase
 
         $notes = collect($json['problems'])->keyBy('name');
         $this->assertArrayNotHasKey('Matched, Ana', $notes->all(), 'a matched officer needs no note');
-        $this->assertStringContainsString('not (uniquely) among the IMIS employees', $notes['Unknown, Bea']['messages'][0]);
-        $this->assertSame('warning', $notes['Twin, Cy']['kind']);
+        $this->assertStringContainsString('not (uniquely) among the IMIS employees', $notes['Unknown, Bea Cruz']['messages'][0]);
+        $this->assertSame('warning', $notes['Twin, Cy Cruz']['kind']);
         $this->assertSame(3, $json['counts']['ready'], 'a note is not an error: all three import');
 
         $this->actingAs($this->admin)->post('/appointments/import', ['token' => $json['token']]);
@@ -564,8 +564,8 @@ class AppointmentImportTest extends TestCase
 
         $notes = collect($json['problems'])->keyBy('name');
         $this->assertArrayNotHasKey('Psedmatch, Ana', $notes->all());
-        $this->assertSame('warning', $notes['Wrongpool, Bea']['kind']);
-        $this->assertSame('warning', $notes['Fopool, Cy']['kind']);
+        $this->assertSame('warning', $notes['Wrongpool, Bea Cruz']['kind']);
+        $this->assertSame('warning', $notes['Fopool, Cy Cruz']['kind']);
 
         $this->actingAs($this->admin)->post('/appointments/import', ['token' => $json['token']]);
 
@@ -641,7 +641,7 @@ class AppointmentImportTest extends TestCase
 
         $this->assertSame(2, $json['counts']['plantilla']);
         $this->assertSame(1, $json['counts']['casual']);
-        $this->assertStringContainsString('will list it under CasualCon', collect($json['problems'])->firstWhere('name', 'Plantillacasual, Ana')['messages'][0]);
+        $this->assertStringContainsString('will list it under CasualCon', collect($json['problems'])->firstWhere('name', 'Plantillacasual, Ana Cruz')['messages'][0]);
 
         // Listed by status, as the MOA report does: 1 Plantilla, 2 Casual / Contractual.
         $this->actingAs($this->fo)->postJson('/appointments/import', ['token' => $json['token']])

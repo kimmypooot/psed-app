@@ -389,7 +389,8 @@ class AppointmentImporter
         return [
             'sheet' => $sheet,
             'row' => $rowNumber,
-            'name' => trim(($data['last_name'] ?? '?').', '.($data['first_name'] ?? '')),
+            // As the list will show it, middle name and extension included.
+            'name' => (new Appointment(['last_name' => $data['last_name'] ?? '?'] + Arr::only($data, ['first_name', 'middle_name', 'name_extension'])))->full_name,
             'data' => $data,
             'office' => $office,
             'errors' => $errors,

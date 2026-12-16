@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Enums\Processor;
 use App\Services\AppointmentRouter;
 use Carbon\CarbonInterface;
+use App\Support\NameCase;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -74,6 +76,28 @@ class Appointment extends Model
     }
 
     // ---------------------------------------------------------------- accessors
+
+    // Names are fixed as they are set, so the form, the import (preview included) and cares:fix-names share it.
+
+    protected function lastName(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => NameCase::fix($value));
+    }
+
+    protected function firstName(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => NameCase::fix($value));
+    }
+
+    protected function middleName(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => NameCase::fix($value));
+    }
+
+    protected function nameExtension(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => NameCase::fix($value));
+    }
 
     /** "Last, First Middle" (extension appended to the last name when present). */
     public function getFullNameAttribute(): string
