@@ -29,3 +29,6 @@ Thumbs.db
 # Local data / tooling
 *.xlsx
 /.claude/
+
+# Hosting placeholder page
+/public/default.php
